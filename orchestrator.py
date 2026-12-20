@@ -13,18 +13,24 @@ from agents.briefing_agent import BriefingAgent
 from agents.stakeholder_agent import StakeholderAgent
 from agents.gatekeeper_agent import GatekeeperAgent
 
+
 @dataclass
 class RunReport:
     week_id: str
     steps: List[str] = field(default_factory=list)
     ok: bool = True
+
     def log(self, msg: str) -> None:
-        self.steps.append(msg); print(f"[chief-of-staff] {msg}")
+        self.steps.append(msg)
+        print(f"[chief-of-staff] {msg}")
+
 
 class CoSOrchestrator:
     def __init__(self, config: Optional[AgentConfig] = None):
-        self.config = config or AgentConfig(); self.config.ensure_dirs()
-        self.memory = OfficeMemory(); self.llm = LLMClient(self.config)
+        self.config = config or AgentConfig()
+        self.config.ensure_dirs()
+        self.memory = OfficeMemory()
+        self.llm = LLMClient(self.config)
         self.pipeline = [
             ("intake", IntakeAgent(self.config, self.memory, self.llm)),
             ("priority", PriorityAgent(self.config, self.memory, self.llm)),
@@ -35,15 +41,18 @@ class CoSOrchestrator:
             ("stakeholder", StakeholderAgent(self.config, self.memory, self.llm)),
             ("gatekeeper", GatekeeperAgent(self.config, self.memory, self.llm)),
         ]
+
     def run(self, week_id: str, *, ship: bool = False) -> RunReport:
         report = RunReport(week_id=week_id)
         for name, agent in self.pipeline:
             r = agent.run(week_id)
             report.log(f"{name}: {'ok' if r.ok else 'FAIL'}")
             if not r.ok:
-                report.ok = False; return report
+                report.ok = False
+                return report
         if ship:
-            self.memory.write_export(f"{week_id}_APPROVED.txt", f"Approved {week_id}\n"); report.log("APPROVED")
+            self.memory.write_export(f"{week_id}_APPROVED.txt", f"Approved {week_id}\n")
+            report.log("APPROVED")
         else:
             report.log("HUMAN GATE: review cos_pack.md then --ship")
         return report
